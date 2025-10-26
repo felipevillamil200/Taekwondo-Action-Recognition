@@ -1,0 +1,63 @@
+:root {
+  --bg: #0b0f19;
+  --panel: #12182a;
+  --text: #eef1ff;
+  --border: #1f2740;
+  --accent: #5b7cff;
+  --live: #ff4d4f;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(1200px 600px at 80% -10%, #1a2444 0%, var(--bg) 40%), var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Arial;
+}
+
+.header {
+  padding: 28px 20px 10px;
+  text-align: center;
+}
+.title { margin: 0; font-size: 28px; }
+.subtitle { margin: 6px 0 0; color: #b8c0ff; font-size: 14px; }
+
+.container {
+  max-width: 1100px;
+  margin: 18px auto;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+.panel {
+  background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.badge { background: var(--live); color: white; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+.video-frame { position: relative; aspect-ratio: 16/9; background: #0a0e18; border-radius: 12px; overflow: hidden; }
+.video-frame img { width: 100%; height: 100%; object-fit: cover; }
+.tag { display: inline-block; margin: 6px 6px 0 0; padding: 4px 10px; background: #0f1530; border: 1px solid var(--border); border-radius: 999px; }
+
+.bar-row { display: grid; grid-template-columns: 100px 1fr 60px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.bar-wrap { background: #0e1327; border: 1px solid var(--border); border-radius: 8px; height: 16px; }
+.bar { height: 100%; background: linear-gradient(90deg, #5b7cff, #8ca0ff); width: 0%; transition: width .25s ease; }
+.bar-val { font-size: 12px; color: #e6eafc; }
+
+.table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.table th, .table td { border: 1px solid var(--border); padding: 6px 8px; }
+.table th { background: #101735; color: #dfe5ff; }
+
+.btn { background: #0f1530; color: #e6e9ff; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+.btn:hover { background: #121a3b; }
+
+.footer { text-align: center; padding: 18px; color: #9ca3af; font-size: 12px; }
+
+.badge.ok{background:#22c55e;color:#0b0f19}
+.badge.warn{background:#f59e0b;color:#0b0f19}
+.badge.muted{background:#334155;color:#e2e8f0}
+.muted{color:#b8c0ff;opacity:.9}

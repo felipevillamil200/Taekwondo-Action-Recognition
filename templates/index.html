@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taekwondo Action Recognition</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <h1 class="title">🥋 Taekwondo Action Recognition</h1>
+    <p class="subtitle">Detección de pose y clasificación de acciones en tiempo real</p>
+    <div id="badge" class="badge muted">Cargando...</div>
+  </header>
+
+  <main class="container">
+    <section class="panel video-panel">
+      <div class="panel-head">
+        <h2>Streaming <small id="fps" class="muted"></small></h2>
+        <span class="badge live">LIVE</span>
+      </div>
+      <div class="controls">
+        <button id="cam0" class="btn">Webcam 0</button>
+        <button id="cam1" class="btn">Webcam 1</button>
+      </div>
+      <div class="video-frame">
+        <img id="video" src="/video_feed?src=0" alt="video stream" />
+      </div>
+
+      <div class="legend">
+        <strong>Clases:</strong>
+        <div id="class-tags"></div>
+      </div>
+
+      <div class="probs">
+        <h3>Probabilidades</h3>
+        <div id="prob-bars"></div>
+      </div>
+    </section>
+
+    <section class="panel status-panel">
+      <div class="panel-head">
+        <h2>Subir Clip y Analizar</h2>
+      </div>
+      <form id="uploadForm">
+        <input type="file" id="file" name="file" accept="video/*" required />
+        <button class="btn" type="submit">Analizar</button>
+      </form>
+      <div id="report" class="report"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <small>Demo para portafolio · Flask · OpenCV · MediaPipe · PyTorch</small>
+  </footer>
+
+<script>
+const classes = ["idle","guard","front_kick","roundhouse_kick","punch","step"];
+const friendly = {"idle":"Reposo","guard":"Guardia","front_kick":"Patada frontal","roundhouse_kick":"Patada circular","punch":"Puño","step":"Paso"};
+
+// Render class tags
+const tags = document.getElementById('class-tags');
+classes.forEach(c => { const s=document.createElement('span'); s.className='tag'; s.textContent=friendly[c]||c; tags.appendChild(s);});
+
+// Render bars
+const barsContainer = document.getElementById('prob-bars');
+classes.forEach(c => {
+  const row = document.createElement('div'); row.className='bar-row';
+  const label = document.createElement('div'); label.className='bar-label'; label.textContent=friendly[c]||c;
+  const barWrap = document.createElement('div'); barWrap.className='bar-wrap';
+  const bar = document.createElement('div'); bar.className='bar'; bar.style.width='0%'; bar.dataset.cls=c;
+  const val = document.createElement('span'); val.className='bar-val'; val.textContent='0.00';
+  barWrap.appendChild(bar); row.appendChild(label); row.appendChild(barWrap); row.appendChild(val);
+  barsContainer.appendChild(row);
+});
+
+async function pollProbs(){
+  try{
+    const r = await fetch('/current');
+    const j = await r.json();
+    const probs = j.probs || [];
+    
+    const bars = document.querySelectorAll('.bar');
+    probs.forEach((p, i)=>{
+      const b = Array.from(bars).find(x=>x.dataset.cls===classes[i]);
+      if(!b) return;
+      b.style.width = Math.min(100, (p*220)).toFixed(1)+'%';
+
+      b.parentElement.nextElementSibling.textContent = (p).toFixed(2);
+    });
+    // badge demo / trained + fps
+    const badge = document.getElementById('badge');
+    const fpsEl = document.getElementById('fps');
+    badge.textContent = j.demo ? 'MODELO: DEMO (no entrenado)' : 'MODELO: ENTRENADO';
+    badge.className = 'badge ' + (j.demo ? 'warn' : 'ok');
+    fpsEl.textContent = j.fps ? `· ${j.fps} fps` : '';
+  }catch(e){/* ignore */}
+}
+setInterval(pollProbs, 500);
+
+// Switch camera
+const img = document.getElementById('video');
+document.getElementById('cam0').onclick = ()=>{ img.src = '/video_feed?src=0&ts=' + Date.now(); };
+document.getElementById('cam1').onclick = ()=>{ img.src = '/video_feed?src=1&ts=' + Date.now(); };
+
+// Upload and analyze clip
+const form = document.getElementById('uploadForm');
+const report = document.getElementById('report');
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  report.innerHTML = '<div class="note">Analizando clip...</div>';
+  const fd = new FormData(form);
+  const res = await fetch('/predict_clip', { method: 'POST', body: fd });
+  const j = await res.json();
+  if(!j.ok){ report.innerHTML = '<div class="error">Error: '+(j.error||'desconocido')+'</div>'; return; }
+  let html = '<h3>Reporte de Clip</h3>';
+  html += `<p><strong>Archivo:</strong> ${j.file}</p>`;
+  const total = j.windows || 0;
+  const friendly = j.friendly || {};
+  html += `<p><strong>Clase dominante:</strong> ${friendly[j.top_class]||j.top_class}</p>`;
+  html += '<table class="table"><thead><tr><th>Clase</th><th>Conteo</th><th>%</th><th>Conf. Promedio</th></tr></thead><tbody>';
+  j.classes.forEach((c,i)=>{
+    const pct = total ? ((j.distribution[i]/total)*100).toFixed(1)+'%' : '0%';
+    html += `<tr><td>${friendly[c]||c}</td><td>${j.distribution[i]}</td><td>${pct}</td><td>${(j.conf_avg[i]||0).toFixed(3)}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  report.innerHTML = html;
+});
+</script>
+</body>
+</html>
